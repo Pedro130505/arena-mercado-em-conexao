@@ -2545,7 +2545,7 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
         var m24 = metricsMap["24h"];
         if (m24) {
           var cls = m24.status === "validada" ? "validada" : (m24.status === "recusada" ? "recusada" : "pendente");
-          var stTxt = m24.status === "validada" ? "✅ 24h Validada (+5 pts)" : (m24.status === "recusada" ? "❌ 24h Recusada" : "⏳ 24h Em Análise (+5 pts)");
+          var stTxt = m24.status === "validada" ? "✅ 24h Validada (+0.25 pt)" : (m24.status === "recusada" ? "❌ 24h Recusada" : "⏳ 24h Em Análise (+0.25 pt)");
           var reenviarBtn = m24.status === "recusada"
             ? ' <button type="button" class="btn-reg-metrica sm" data-open-metrica data-eid="' + esc(e.id) + '" data-per="24h" data-pts="5" data-tnome="' + esc(e.tarefaNome) + '" data-url="' + esc(e.url) + '">🔁 Reenviar</button>'
             : '';
@@ -2555,7 +2555,7 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
           '</div>';
         } else {
           checkpointsHtml += '<button type="button" class="btn-reg-metrica" data-open-metrica data-eid="' + esc(e.id) + '" data-per="24h" data-pts="5" data-tnome="' + esc(e.tarefaNome) + '" data-url="' + esc(e.url) + '">' +
-            '➕ Registrar Insights 24h (+5 pts)' +
+            '➕ Registrar Insights 24h (+0.25 pt)' +
           '</button>';
         }
       } else {
@@ -2569,7 +2569,7 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
           var m = metricsMap[s.id];
           if (m) {
             var cls = m.status === "validada" ? "validada" : (m.status === "recusada" ? "recusada" : "pendente");
-            var stTxt = m.status === "validada" ? ("✅ " + s.rotulo + " (+10 pts)") : (m.status === "recusada" ? ("❌ " + s.rotulo + " Recusada") : ("⏳ " + s.rotulo + " Em Análise (+10 pts)"));
+            var stTxt = m.status === "validada" ? ("✅ " + s.rotulo + " (+0.5 pt)") : (m.status === "recusada" ? ("❌ " + s.rotulo + " Recusada") : ("⏳ " + s.rotulo + " Em Análise (+0.5 pt)"));
             var reenviarBtn = m.status === "recusada"
               ? ' <button type="button" class="btn-reg-metrica sm" data-open-metrica data-eid="' + esc(e.id) + '" data-per="' + s.id + '" data-pts="10" data-tnome="' + esc(e.tarefaNome) + '" data-url="' + esc(e.url) + '">🔁 Reenviar</button>'
               : '';
@@ -2579,7 +2579,7 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
             '</div>';
           } else {
             return '<button type="button" class="btn-reg-metrica" data-open-metrica data-eid="' + esc(e.id) + '" data-per="' + s.id + '" data-pts="10" data-tnome="' + esc(e.tarefaNome) + '" data-url="' + esc(e.url) + '">' +
-              '➕ ' + s.rotulo + ' (+10 pts)' +
+              '➕ ' + s.rotulo + ' (+0.5 pt)' +
             '</button>';
           }
         }).join("");
@@ -2588,7 +2588,7 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
       var metricsBoxHtml = '<div class="delivery-metrics-box">' +
         '<div class="delivery-metrics-head">' +
           '<span>📊 Acompanhamento de Métricas Pós-Publicação</span>' +
-          '<small>' + (isStory ? 'Stories: insights consolidados após 24h (+5 pts)' : 'Posts: envie métricas em 1, 2 e 3 semanas (+10 pts cada)') + '</small>' +
+          '<small>' + (isStory ? 'Stories: insights consolidados após 24h (+0.25 pt)' : 'Posts: envie métricas em 1, 2 e 3 semanas (+10 pts cada)') + '</small>' +
         '</div>' +
         '<div class="delivery-checkpoints-row">' + checkpointsHtml + '</div>' +
       '</div>';
@@ -2957,7 +2957,7 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
         if (m.status === "validada") {
           rec.alcance += (parseInt(m.alcance, 10) || 0);
           rec.engajamento += (parseInt(m.engajamento, 10) || 0);
-          rec.pontos += (parseInt(m.pontos, 10) || 0);
+          rec.pontos += ((parseFloat(m.pontos) || 0) || 0);
         }
       });
       var radarList = Object.values(statsPorIni);
@@ -3465,7 +3465,7 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
           "Post Ativo: Não apague nem arquive a publicação do Feed após o envio.",
           "Respeito e Ética: O conteúdo não pode conter palavrões, termos ofensivos ou preconceituosos.",
           "Validação no Prazo: Envie o link do post dentro do prazo de cada tarefa para homologação dos pontos.",
-          "Limite de Inscrições: A pontuação de inscrições atribuídas à iniciativa tem teto máximo de 200 pontos na campanha."
+          "Limite de Inscrições: A pontuação de inscrições atribuídas à iniciativa tem teto máximo de 40 pontos na campanha."
         ],
         tarefas: db.tarefasCatalogo,
         minhasEntregas: minhas,
@@ -4110,7 +4110,7 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
         S.data = res;
         renderAll();
         var rotulo = res.metricaEnviada ? res.metricaEnviada.periodo : "Métrica";
-        var pts = res.metricaEnviada ? res.metricaEnviada.pontos : 10;
+        var pts = res.metricaEnviada ? res.metricaEnviada.pontos : 0.5;
         toast("🎉 Métricas de " + rotulo + " enviadas com sucesso! (+" + pts + " pts em análise)");
       }).catch(function (err) {
         toast(err.message, "erro");

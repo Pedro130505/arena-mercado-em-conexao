@@ -38,7 +38,7 @@ DB_WRITE_LOCK = threading.Lock()
 CONFIG = {
     "ADMIN_NOME": "UFMG Hub",
     "PONTOS_POR_INSCRICAO": 2,
-    "LIMITE_PONTOS_INSCRICAO": 200,
+    "LIMITE_PONTOS_INSCRICAO": 40,
     "PONTOS_POR_RESPOSTA": 1,
     "PONTOS_POR_PALESTRA": 1,
     "PONTOS_POR_FEIRA": 1,
@@ -61,12 +61,16 @@ CONFIG = {
     "MAX_LINKS_POR_ENVIO": 60,
 }
 
+def num_pts(v):
+    f = round(float(v or 0), 2)
+    return int(f) if f.is_integer() else f
+
 TAREFAS_BASE = [
-    {"id": "story_oficial", "nome": "Compartilhamento de story oficial", "pontos": 5, "condicao": "Conforme limite do briefing", "icone": "story"},
-    {"id": "story_autoral", "nome": "Story autoral", "pontos": 10, "condicao": "Conteúdo próprio e aderente à missão", "icone": "story"},
-    {"id": "feed_estatico", "nome": "Publicação estática no feed", "pontos": 30, "condicao": "Peça própria ou adaptação autorizada", "icone": "post"},
-    {"id": "carrossel", "nome": "Carrossel autoral", "pontos": 50, "condicao": "Mínimo de 3 cards com conteúdo informativo", "icone": "carousel"},
-    {"id": "reel", "nome": "Reel ou vídeo autoral", "pontos": 100, "condicao": "Conteúdo original com mensagem clara", "icone": "reel"},
+    {"id": "story_oficial", "nome": "Compartilhamento de story oficial", "pontos": 0.5, "condicao": "Conforme limite do briefing", "icone": "story"},
+    {"id": "story_autoral", "nome": "Story autoral", "pontos": 1, "condicao": "Conteúdo próprio e aderente à missão", "icone": "story"},
+    {"id": "feed_estatico", "nome": "Publicação estática no feed", "pontos": 3, "condicao": "Peça própria ou adaptação autorizada", "icone": "post"},
+    {"id": "carrossel", "nome": "Carrossel autoral", "pontos": 5, "condicao": "Mínimo de 3 cards com conteúdo informativo", "icone": "carousel"},
+    {"id": "reel", "nome": "Reel ou vídeo autoral", "pontos": 10, "condicao": "Conteúdo original com mensagem clara", "icone": "reel"},
 ]
 
 REGRAS = [
@@ -75,7 +79,7 @@ REGRAS = [
     "Post Ativo: Não apague nem arquive a publicação do Feed após o envio.",
     "Respeito e Ética: O conteúdo não pode conter palavrões, termos ofensivos ou preconceituosos.",
     "Validação no Prazo: Envie o link do post dentro do prazo de cada tarefa para homologação dos pontos.",
-    "Limite de Inscrições: A pontuação de inscrições atribuídas à iniciativa tem teto máximo de 200 pontos na campanha.",
+    "Limite de Inscrições: A pontuação de inscrições atribuídas à iniciativa tem teto máximo de 40 pontos na campanha.",
 ]
 
 CONTAGENS = {
@@ -589,7 +593,7 @@ def obter_tarefas(conn):
         lista.append({
             "id": r["id"],
             "nome": r["nome"],
-            "pontos": int(r["pontos"]),
+            "pontos": num_pts(r["pontos"]),
             "condicao": r["condicao"] or "Conforme briefing",
             "icone": "custom",
             "personalizada": True,
@@ -634,7 +638,7 @@ def calcular_ranking(conn):
         if not rec:
             continue
         rec["totalEntregas"] += 1
-        pts = int(e["pontos"] or 0)
+        pts = num_pts(e["pontos"] or 0)
         if e["status"] == "validada":
             rec["pontos"] += pts
             rec["pontosValidados"] += pts
@@ -655,7 +659,7 @@ def calcular_ranking(conn):
         if not rec:
             continue
 
-        pts = int(a["pontos"] or 0)
+        pts = num_pts(a["pontos"] or 0)
         tipo = a["tipo"]
 
         if tipo == "inscricoes":
@@ -676,7 +680,7 @@ def calcular_ranking(conn):
         rec = mapa.get(m["iniciativaId"])
         if not rec:
             continue
-        m_pts = int(m["pontos"] or 0)
+        m_pts = num_pts(m["pontos"] or 0)
         if m["status"] == "validada":
             rec["pontos"] += m_pts
             rec["pontosValidados"] += m_pts
@@ -687,6 +691,12 @@ def calcular_ranking(conn):
             rec["breakdown"]["metricas"] = rec["breakdown"].get("metricas", 0) + m_pts
 
     lista = list(mapa.values())
+    for rec in lista:
+        rec["pontos"] = num_pts(rec["pontos"])
+        rec["pontosValidados"] = num_pts(rec["pontosValidados"])
+        rec["pontosPendentes"] = num_pts(rec["pontosPendentes"])
+        for bk in list(rec["breakdown"].keys()):
+            rec["breakdown"][bk] = num_pts(rec["breakdown"][bk])
     lista.sort(key=lambda r: (-r["pontos"], -r["pontosValidados"], normalizar(r["nome"])))
     return lista
 
@@ -707,7 +717,7 @@ def formatar_aviso_publico(a, por_id):
         "iniciativaId": a["iniciativaId"],
         "iniciativa": u.get("nome", ""),
         "tipoIniciativa": u.get("tipo", "Empresa Júnior"),
-        "pontos": int(a["pontos"] or 0),
+        "pontos": num_pts(a["pontos"] or 0),
         "dados": dados_obj,
     }
 
@@ -817,7 +827,7 @@ def api_painel(conn, me):
             "tarefaId": e["tarefaId"],
             "tarefaNome": e["tarefaNome"],
             "tipoMidia": "story" if is_story else "post",
-            "pontos": int(e["pontos"]),
+            "pontos": num_pts(e["pontos"]),
             "url": e["url"],
             "status": e["status"],
             "motivoRecusa": e["motivoRecusa"] or "",
@@ -920,7 +930,7 @@ def api_enviar_tarefas(conn, me, d):
                     me["id"],
                     t["id"],
                     t["nome"],
-                    int(t["pontos"]),
+                    num_pts(t["pontos"]),
                     url_bruta,
                     url_canon,
                     "pendente",
@@ -963,7 +973,7 @@ def api_admin_dados(conn, me):
             "tipoIniciativa": u.get("tipo", "Empresa Júnior"),
             "tarefaId": e["tarefaId"],
             "tarefaNome": e["tarefaNome"],
-            "pontos": int(e["pontos"]),
+            "pontos": num_pts(e["pontos"]),
             "url": e["url"],
             "status": e["status"],
             "motivoRecusa": e["motivoRecusa"] or "",
@@ -994,7 +1004,7 @@ def api_admin_dados(conn, me):
     catalogo = [{
         "id": c["id"],
         "nome": c["nome"],
-        "pontos": int(c["pontos"]),
+        "pontos": num_pts(c["pontos"]),
         "tipo": c["tipo"],
         "condicao": c["condicao"] or "",
         "descricao": c["descricao"] or "",
@@ -1019,7 +1029,7 @@ def api_admin_dados(conn, me):
     total_alcance = sum(int(m["alcance"] or 0) for m in metricas_list if m["status"] == "validada")
     total_engajamento = sum(int(m["engajamento"] or 0) for m in metricas_list if m["status"] == "validada")
     metricas_pendentes_count = len([m for m in metricas_list if m["status"] == "pendente"])
-    pontos_metricas_total = sum(int(m["pontos"] or 0) for m in metricas_list if m["status"] == "validada")
+    pontos_metricas_total = num_pts(sum(num_pts(m["pontos"] or 0) for m in metricas_list if m["status"] == "validada"))
 
     db_size_kb = round(os.path.getsize(DB_PATH) / 1024, 1) if os.path.exists(DB_PATH) else 0
 
@@ -1139,12 +1149,12 @@ def api_registrar_metrica_entrega(conn, me, d):
             if periodo != "24h":
                 raise UserError("Para stories, o período de insights deve ser de 24 horas ('24h').")
             periodo_rotulo = "24 Horas Stories"
-            pontos_metrica = 5
+            pontos_metrica = 0.25
         else:
             if periodo not in ("sem1", "sem2", "sem3"):
                 raise UserError("Para publicações de feed/reels/carrossel, o período deve ser 'sem1' (1ª semana), 'sem2' (2ª semana) ou 'sem3' (3ª semana).")
             periodo_rotulo = {"sem1": "1ª Semana", "sem2": "2ª Semana", "sem3": "3ª Semana"}[periodo]
-            pontos_metrica = 10
+            pontos_metrica = 0.5
 
         # Verifica se já existe registro dessa métrica para a entrega
         existente = conn.execute("SELECT * FROM metricas_entregas WHERE entregaId = ? AND periodo = ?", (eid, periodo)).fetchone()
@@ -1268,7 +1278,7 @@ def api_reenviar_entrega(conn, me, d):
             """, (nova_url, url_canon, dt_str, agora, eid, me["id"]))
 
     p = api_painel(conn, me)
-    p["enviado"] = {"links": 1, "pontos": int(row["pontos"])}
+    p["enviado"] = {"links": 1, "pontos": num_pts(row["pontos"])}
     return p
 
 
@@ -1285,7 +1295,7 @@ def criar_aviso_db(conn, tipo, iniciativa_id, pontos, dados_dict):
             conn.execute("""
                 INSERT INTO avisos (id, tipo, criadoEm, criadoEmMs, expiraEm, expiraEmMs, iniciativaId, pontos, dados, status)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'ativo')
-            """, (lnc_id, tipo, criado_str, agora, expira_str, expira_ms, iniciativa_id or "", int(pontos or 0), json.dumps(dados_dict or {})))
+            """, (lnc_id, tipo, criado_str, agora, expira_str, expira_ms, iniciativa_id or "", num_pts(pontos or 0), json.dumps(dados_dict or {})))
 
 
 def buscar_iniciativa_valida(conn, ini_id):
