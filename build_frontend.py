@@ -2642,6 +2642,9 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
           : '';
 
         var bonusHtml = b.bonus ? '<span class="badge-pill badge-gold" style="font-size:.85rem;">🎁 Bônus: ' + esc(b.bonus) + '</span>' : '';
+        var delBtn = (d.me && d.me.admin)
+          ? '<button class="btn sm ghost" type="button" data-del-feed-briefing="' + esc(b.id) + '" style="color:#DC2626;border-color:#FECACA;">🗑️ Excluir</button>'
+          : '';
 
         return '<div class="briefing-card ' + esc(b.status) + '">' +
           '<div class="briefing-head">' +
@@ -2650,7 +2653,7 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
               '<h3 class="briefing-title">' + esc(b.titulo) + '</h3>' +
               '<div class="briefing-meta">📅 Período: ' + esc(b.periodo) + '</div>' +
             '</div>' +
-            '<div><span class="status-pill ' + esc(b.status) + '">' + statusLabel + '</span></div>' +
+            '<div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;"><span class="status-pill ' + esc(b.status) + '">' + statusLabel + '</span>' + delBtn + '</div>' +
           '</div>' +
           '<p class="briefing-desc">' + esc(b.descricao) + '</p>' +
           (b.diretrizes ? '<div class="briefing-box"><h4>📋 Diretrizes e Requisitos</h4><p>' + esc(b.diretrizes) + '</p></div>' : '') +
@@ -2664,6 +2667,18 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
 
       $$("[data-copy]").forEach(function (btn) {
         btn.addEventListener("click", function () { copyText(btn.dataset.copy); });
+      });
+      $$("[data-del-feed-briefing]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          if (!confirm("Deseja realmente excluir este briefing?")) return;
+          call("removerBriefing", { id: btn.dataset.delFeedBriefing }).then(function (res) {
+            S.adm = res;
+            if (S.data) S.data.briefings = res.briefings || [];
+            renderHome();
+            renderAdmin();
+            toast("Briefing excluído com sucesso!");
+          }).catch(handle);
+        });
       });
     }
 
@@ -3159,6 +3174,8 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
         if (!confirm("Deseja remover este briefing?")) return;
         call("removerBriefing", { id: b.dataset.delBriefing }).then(function (res) {
           S.adm = res;
+          if (S.data) S.data.briefings = res.briefings || [];
+          renderHome();
           renderAdmin();
           toast("Briefing removido.");
         }).catch(handle);
