@@ -1365,7 +1365,7 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
             <label class="field"><span>Descrição / Objetivo da Comunicação</span><textarea name="descricao" required placeholder="Explique a mensagem central e o público-alvo"></textarea></label>
             <label class="field"><span>Diretrizes e Requisitos</span><textarea name="diretrizes" placeholder="Ex.: Mínimo 3 cards no carrossel, uso do template oficial..."></textarea></label>
             <label class="field"><span>Link do Kit de Mídia (Drive / Canva)</span><input name="linkDrive" placeholder="https://drive.google.com/..."></label>
-            <label class="field"><span>Hashtags e Marcações Oficiais</span><input name="hashtags" value="@mercadoemconexao @ufmghub #ArenaMeC #MercadoEmConexao"></label>
+            <label class="field"><span>Hashtags / Marcações (opcional)</span><input name="hashtags" value="" placeholder="Deixe em branco se não precisar"></label>
             <label class="field"><span>Bônus Especial de Pontuação (opcional)</span><input name="bonus" placeholder="Ex.: +50 pts para o post de maior engajamento"></label>
             <label class="field">
               <span>Status</span>
