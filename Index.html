@@ -2634,7 +2634,8 @@ main { max-width: 1220px; margin: 0 auto; padding: 1.75rem 1.25rem 4rem; }
             '<div style="display:flex;align-items:center;gap:.4rem;flex-wrap:wrap;"><span class="status-pill ' + esc(b.status) + '">' + statusLabel + '</span>' + delBtn + '</div>' +
           '</div>' +
           '<p class="briefing-desc">' + esc(b.descricao) + '</p>' +
-          (b.diretrizes ? '<div class="briefing-box"><h4>📋 Diretrizes e Requisitos</h4><p>' + esc(b.diretrizes) + '</p></div>' : '') +
+          (b.diretrizes ? '<div class="briefing-box"><h4>📋 Diretrizes e Requisitos</h4><ul style="margin:.4rem 0 0;padding-left:1.25rem;font-size:.96rem;line-height:1.65;color:var(--text);">' + b.diretrizes.split(/?
+/).filter(function (ln) { return ln.trim(); }).map(function (ln) { var clean = ln.replace(/^\s*[•\-*]\s*/, ""); var linked = esc(clean).replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener" style="color:var(--primary-deep);font-weight:700;text-decoration:underline;word-break:break-all;">$1</a>'); return '<li style="margin-bottom:.45rem;">' + linked + '</li>'; }).join("") + '</ul></div>' : '') +
           (b.hashtags ? '<div class="hashtag-copy-row"><div><small style="display:block;font-size:.74rem;color:var(--muted);text-transform:uppercase;font-weight:700;">Marcações Obrigatórias:</small><code>' + esc(b.hashtags) + '</code></div><button class="btn sm ghost" type="button" data-copy="' + esc(b.hashtags) + '"><svg style="width:14px;height:14px;"><use href="#i-copy"/></svg> Copiar</button></div>' : '') +
           '<div class="briefing-actions">' +
             '<div>' + bonusHtml + '</div>' +
