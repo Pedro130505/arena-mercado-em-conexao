@@ -1015,19 +1015,42 @@ def api_admin_dados(conn, me):
     briefings = [dict(b) for b in conn.execute("SELECT * FROM briefings WHERE status != 'removido' ORDER BY criadoEmMs DESC").fetchall()]
     cronograma = [dict(c) for c in conn.execute("SELECT * FROM cronograma WHERE status != 'removido' ORDER BY data ASC").fetchall()]
 
-    # Métricas pós-publicação para acompanhamento do Hub
+    # Métricas pós-publicação para acompanhamento do Hub (deduplicadas por entregaId nos totais de alcance/engajamento)
     metricas_rows = conn.execute("SELECT * FROM metricas_entregas ORDER BY criadoEmMs DESC").fetchall()
     entregas_map = {e["id"]: e for e in entregas}
+    periodo_ordem = {"24h": 0, "sem1": 1, "sem2": 2, "sem3": 3}
+
+    # Agrupa por entregaId para identificar múltiplos envios do mesmo post em semanas diferentes
+    por_entrega = {}
+    for m in metricas_rows:
+        eid = m["entregaId"]
+        por_entrega.setdefault(eid, []).append(m)
+
+    # Para cada entregaId, escolhe o snapshot validado mais recente (sem3 > sem2 > sem1 > 24h)
+    consolidado_por_entrega = {}
+    for eid, grp in por_entrega.items():
+        validadas = [x for x in grp if x["status"] == "validada"]
+        if validadas:
+            validadas.sort(key=lambda x: (periodo_ordem.get(x["periodo"], 0), int(x["criadoEmMs"] or 0)))
+            consolidado_por_entrega[eid] = validadas[-1]
+
     metricas_list = []
     for m in metricas_rows:
         m_dict = dict(m)
-        orig = entregas_map.get(m["entregaId"], {})
+        eid = m["entregaId"]
+        orig = entregas_map.get(eid, {})
         m_dict["urlOriginal"] = orig.get("url", "")
         m_dict["tipoIniciativa"] = orig.get("tipoIniciativa", "Empresa Júnior")
+        grp = sorted(por_entrega.get(eid, []), key=lambda x: periodo_ordem.get(x["periodo"], 0))
+        m_dict["totalRelatoriosPost"] = len(grp)
+        m_dict["semanasDoPost"] = [x["periodoRotulo"] or x["periodo"] for x in grp]
+        cons = consolidado_por_entrega.get(eid)
+        m_dict["ehConsolidado"] = bool(cons and cons["id"] == m["id"])
         metricas_list.append(m_dict)
 
-    total_alcance = sum(int(m["alcance"] or 0) for m in metricas_list if m["status"] == "validada")
-    total_engajamento = sum(int(m["engajamento"] or 0) for m in metricas_list if m["status"] == "validada")
+    # Totais sem duplicidade: soma apenas o último snapshot validado de cada post único
+    total_alcance = sum(int(m["alcance"] or 0) for m in consolidado_por_entrega.values())
+    total_engajamento = sum(int(m["engajamento"] or 0) for m in consolidado_por_entrega.values())
     metricas_pendentes_count = len([m for m in metricas_list if m["status"] == "pendente"])
     pontos_metricas_total = num_pts(sum(num_pts(m["pontos"] or 0) for m in metricas_list if m["status"] == "validada"))
 
