@@ -1446,9 +1446,12 @@ def api_salvar_briefing(conn, me, d):
     fase = validar_texto(d.get("fase"), "Fase ou mês", 60, False) or "Geral"
     periodo = validar_texto(d.get("periodo"), "Período", 60, False) or "Durante a Arena"
     descricao = validar_texto(d.get("descricao"), "Descrição do briefing", 1000, True)
-    diretrizes = validar_texto(d.get("diretrizes"), "Diretrizes de conteúdo", 1000, False)
+    diretrizes_raw = str(d.get("diretrizes") or "").replace("\r\n", "\n").strip()
+    if len(diretrizes_raw) > 2000:
+        raise UserError('O campo "Diretrizes de conteúdo" aceita no máximo 2000 caracteres.')
+    diretrizes = "\n".join(re.sub(r"[ \t]+", " ", ln).strip() for ln in diretrizes_raw.split("\n") if ln.strip())
     link_drive = validar_texto(d.get("linkDrive"), "Link do Kit de Artes / Drive", 400, False)
-    hashtags = validar_texto(d.get("hashtags"), "Hashtags e marcações", 250, False) or "@mercadoemconexao #ArenaMeC"
+    hashtags = validar_texto(d.get("hashtags"), "Hashtags e marcações", 250, False)
     bonus = validar_texto(d.get("bonus"), "Bônus de pontuação", 250, False)
     status = str(d.get("status") or "ativo")
 
